@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Member Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f0f0f0; margin: 0; padding: 0; }
+        .topbar {
+            background-color: #5cb85c;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a { color: white; text-decoration: none; font-size: 13px; }
+        .content { width: 650px; margin: 30px auto; }
+        h3 { color: #333; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+
+        /* summary boxes at top */
+        .summary {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .summary-box {
+            flex: 1;
+            background-color: white;
+            border: 1px solid #ccc;
+            padding: 15px;
+            text-align: center;
+        }
+        .summary-box .number { font-size: 28px; font-weight: bold; color: #4a90d9; }
+        .summary-box .label { font-size: 13px; color: #666; margin-top: 4px; }
+
+        table { width: 100%; border-collapse: collapse; background-color: white; }
+        table th, table td { border: 1px solid #ccc; padding: 8px; text-align: left; font-size: 14px; }
+        table th { background-color: #e0e0e0; }
+        .status-done { color: green; font-weight: bold; }
+        .status-pending { color: red; }
+        .status-overdue { color: orange; font-weight: bold; }
+        .mark-btn {
+            background-color: #5cb85c; color: white; border: none;
+            padding: 4px 10px; cursor: pointer; font-size: 12px;
+        }
+        .mark-btn:disabled { background-color: #aaa; cursor: default; }
+        .overdue-row { background-color: #fff3cd; }
+        .badge {
+            font-size: 11px;
+            background-color: orange;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <span>Member Dashboard &nbsp;|&nbsp; Welcome, <b>{{ username }}</b></span>
+    <a href="/logout">Logout</a>
+</div>
+
+<div class="content">
+
+    <!-- Summary stats at top -->
+    <h3>My Overview</h3>
+    <div class="summary">
+        <div class="summary-box">
+            <div class="number">{{ tasks|length }}</div>
+            <div class="label">Total Tasks</div>
+        </div>
+        <div class="summary-box">
+            <div class="number" style="color: red;">
+                {{ tasks | selectattr("status", "equalto", "pending") | list | length }}
+            </div>
+            <div class="label">Pending</div>
+        </div>
+        <div class="summary-box">
+            <div class="number" style="color: green;">
+                {{ tasks | selectattr("status", "equalto", "done") | list | length }}
+            </div>
+            <div class="label">Completed</div>
+        </div>
+        <div class="summary-box">
+            <div class="number" style="color: orange;">
+                {{ tasks | selectattr("overdue") | list | length }}
+            </div>
+            <div class="label">Overdue</div>
+        </div>
+    </div>
+
+    <h3>My Tasks</h3>
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Task</th>
+            <th>Project</th>
+            <th>Deadline</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        {% for task in tasks %}
+        <tr class="{{ 'overdue-row' if task.overdue else '' }}">
+            <td>{{ loop.index }}</td>
+            <td>
+                {{ task.title }}
+                {% if task.overdue %}
+                <span class="badge">Overdue</span>
+                {% endif %}
+            </td>
+            <td>{{ task.project_name }}</td>
+            <td>{{ task.deadline }}</td>
+            <td>
+                {% if task.status == 'done' %}
+                <span class="status-done">Done</span>
+                {% elif task.overdue %}
+                <span class="status-overdue">Overdue</span>
+                {% else %}
+                <span class="status-pending">Pending</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if task.status != 'done' %}
+                <form action="/mark_done/{{ task.id }}" method="POST" style="display:inline;">
+                    <button class="mark-btn">Mark as Done</button>
+                </form>
+                {% else %}
+                <button class="mark-btn" disabled>Completed</button>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        {% if tasks|length == 0 %}
+        <tr><td colspan="6" style="text-align:center; color:#888;">No tasks assigned yet.</td></tr>
+        {% endif %}
+    </table>
+
+</div>
+</body>
+</html>

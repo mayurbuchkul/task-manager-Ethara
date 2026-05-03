@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f0f0f0; margin: 0; padding: 0; }
+        .topbar {
+            background-color: #4a90d9;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a { color: white; text-decoration: none; font-size: 13px; }
+        .content { width: 750px; margin: 30px auto; }
+        h3 { color: #333; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+        table { width: 100%; border-collapse: collapse; background-color: white; }
+        table th, table td { border: 1px solid #ccc; padding: 8px; text-align: left; font-size: 14px; }
+        table th { background-color: #e0e0e0; }
+        .form-box {
+            background-color: white;
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        label { display: block; margin-top: 10px; margin-bottom: 4px; color: #555; font-size: 14px; }
+        input[type="text"], input[type="date"], select, textarea {
+            width: 100%; padding: 7px; box-sizing: border-box; border: 1px solid #aaa; font-size: 14px;
+        }
+        textarea { height: 60px; resize: vertical; }
+        input[type="submit"] {
+            margin-top: 15px; padding: 8px 20px; background-color: #4a90d9;
+            color: white; border: none; cursor: pointer; font-size: 14px;
+        }
+        .status-done { color: green; font-weight: bold; }
+        .status-pending { color: red; }
+        .status-overdue { color: orange; font-weight: bold; }
+        .delete-btn {
+            background-color: #d9534f; color: white; border: none;
+            padding: 4px 10px; cursor: pointer; font-size: 12px;
+        }
+        .overdue-row { background-color: #fff3cd; }
+        .badge {
+            font-size: 11px;
+            background-color: orange;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .project-list { background-color: white; border: 1px solid #ccc; padding: 10px; margin-bottom: 25px; }
+        .project-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        .project-item:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <span>Admin Dashboard &nbsp;|&nbsp; Welcome, <b>{{ username }}</b></span>
+    <a href="/logout">Logout</a>
+</div>
+
+<div class="content">
+
+    <!-- CREATE PROJECT SECTION -->
+    <h3>Create New Project</h3>
+    <div class="form-box">
+        <form action="/create_project" method="POST">
+            <label>Project Name:</label>
+            <input type="text" name="name" required placeholder="e.g. Website Redesign">
+
+            <label>Description (optional):</label>
+            <textarea name="description" placeholder="What is this project about?"></textarea>
+
+            <input type="submit" value="Create Project">
+        </form>
+    </div>
+
+    <!-- LIST OF PROJECTS -->
+    <h3>All Projects</h3>
+    {% if projects|length == 0 %}
+    <p style="color:#888; font-size:14px;">No projects created yet.</p>
+    {% else %}
+    <div class="project-list">
+        {% for project in projects %}
+        <div class="project-item">
+            <div>
+                <b>{{ project.name }}</b>
+                {% if project.description %}
+                &nbsp; — &nbsp; <span style="color:#777;">{{ project.description }}</span>
+                {% endif %}
+            </div>
+            <form action="/delete_project/{{ project.id }}" method="POST" style="display:inline;"
+                  onsubmit="return confirm('Delete this project and all its tasks?')">
+                <button class="delete-btn">Delete</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- CREATE TASK SECTION -->
+    <h3>Create New Task</h3>
+    <div class="form-box">
+        {% if projects|length == 0 %}
+        <p style="color:#888; font-size:14px;">Please create a project first before adding tasks.</p>
+        {% elif members|length == 0 %}
+        <p style="color:#888; font-size:14px;">No members found. Please ask members to sign up first.</p>
+        {% else %}
+        <form action="/create_task" method="POST">
+            <label>Task Title:</label>
+            <input type="text" name="title" required placeholder="e.g. Design homepage mockup">
+
+            <label>Assign to Member:</label>
+            <select name="member_id">
+                {% for member in members %}
+                <option value="{{ member.id }}">{{ member.username }}</option>
+                {% endfor %}
+            </select>
+
+            <label>Project:</label>
+            <select name="project_id">
+                {% for project in projects %}
+                <option value="{{ project.id }}">{{ project.name }}</option>
+                {% endfor %}
+            </select>
+
+            <label>Deadline:</label>
+            <input type="date" name="deadline" required>
+
+            <input type="submit" value="Create Task">
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- ALL TASKS TABLE -->
+    <h3>All Tasks</h3>
+    <table>
+        <tr>
+            <th>#</th>
+            <th>Task</th>
+            <th>Project</th>
+            <th>Assigned To</th>
+            <th>Deadline</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        {% for task in tasks %}
+        <tr class="{{ 'overdue-row' if task.overdue else '' }}">
+            <td>{{ loop.index }}</td>
+            <td>
+                {{ task.title }}
+                {% if task.overdue %}
+                <span class="badge">Overdue</span>
+                {% endif %}
+            </td>
+            <td>{{ task.project_name }}</td>
+            <td>{{ task.assigned_to }}</td>
+            <td>{{ task.deadline }}</td>
+            <td>
+                {% if task.status == 'done' %}
+                <span class="status-done">Done</span>
+                {% elif task.overdue %}
+                <span class="status-overdue">Overdue</span>
+                {% else %}
+                <span class="status-pending">Pending</span>
+                {% endif %}
+            </td>
+            <td>
+                <form action="/delete_task/{{ task.id }}" method="POST" style="display:inline;">
+                    <button class="delete-btn">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        {% if tasks|length == 0 %}
+        <tr><td colspan="7" style="text-align:center; color:#888;">No tasks yet.</td></tr>
+        {% endif %}
+    </table>
+
+</div>
+</body>
+</html>
